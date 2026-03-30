@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f0f0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="테이퍼 계산기">
+<link rel="manifest" href="manifest.json">
+<title>테이퍼 각도 계산기</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0f0f0f;
+    --panel: #1a1a1a;
+    --border: #2e2e2e;
+    --accent: #e8a020;
+    --accent2: #c0392b;
+    --text: #e0d8cc;
+    --muted: #666;
+    --dim: #333;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-image: 
+      repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,255,255,0.015) 40px, rgba(255,255,255,0.015) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255,255,255,0.015) 40px, rgba(255,255,255,0.015) 41px);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .header { margin-bottom: 28px; }
+
+  .header-top {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .title-main {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    line-height: 1;
+  }
+
+  .title-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .divider {
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), transparent);
+    margin-top: 10px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .card-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .input-group label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    font-weight: 500;
+  }
+
+  .input-wrap { position: relative; }
+
+  .input-wrap input {
+    width: 100%;
+    background: #111;
+    border: 1px solid var(--dim);
+    border-radius: 3px;
+    padding: 10px 36px 10px 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    outline: none;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+
+  .input-wrap input::-webkit-outer-spin-button,
+  .input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .input-wrap input:focus { border-color: var(--accent); }
+  .input-wrap input::placeholder { color: #333; font-size: 16px; }
+
+  .unit {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    pointer-events: none;
+  }
+
+  .viz-wrap {
+    margin: 20px 0 4px;
+    background: #111;
+    border: 1px solid var(--dim);
+    border-radius: 3px;
+    padding: 16px;
+  }
+
+  .taper-svg { width: 100%; height: auto; display: block; }
+
+  .result-card {
+    background: #111;
+    border: 2px solid var(--accent);
+    border-radius: 4px;
+    padding: 20px 24px;
+  }
+
+  .result-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .result-row:last-child { margin-bottom: 0; }
+
+  .result-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .result-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .result-value.secondary { font-size: 24px; color: var(--text); }
+  .result-value.tertiary { font-size: 18px; color: var(--muted); }
+
+  .sep { height: 1px; background: var(--border); margin: 12px 0; }
+
+  .hint {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 12px;
+    letter-spacing: 1px;
+  }
+
+  .error-msg {
+    font-size: 12px;
+    color: var(--accent2);
+    text-align: center;
+    padding: 8px;
+    display: none;
+  }
+
+  .history-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .history-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .clear-btn {
+    font-size: 10px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    letter-spacing: 1px;
+    font-family: 'Noto Sans KR', sans-serif;
+    padding: 2px 6px;
+    transition: color 0.2s;
+  }
+
+  .clear-btn:hover { color: var(--accent2); }
+
+  .history-list { max-height: 180px; overflow-y: auto; }
+  .history-list::-webkit-scrollbar { width: 4px; }
+  .history-list::-webkit-scrollbar-track { background: transparent; }
+  .history-list::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 2px; }
+
+  .history-item {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    padding: 10px 16px;
+    border-bottom: 1px solid #1f1f1f;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+    align-items: center;
+  }
+
+  .history-item:hover { background: #222; }
+  .history-item:last-child { border-bottom: none; }
+  .history-item .h-val { color: var(--text); }
+  .history-item .h-result { color: var(--accent); font-weight: 700; text-align: right; }
+  .history-item .h-label { font-size: 9px; color: var(--muted); display: block; margin-bottom: 2px; letter-spacing: 1px; }
+
+  .empty-history {
+    padding: 20px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--dim);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="title-main">TAPER CALC</div>
+      <div class="title-sub">복식대 테이퍼 각도</div>
+    </div>
+    <div class="divider"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">입력값</div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>큰쪽 Ø</label>
+        <div class="input-wrap">
+          <input type="number" id="bigD" placeholder="50" min="0.1" step="0.1">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>작은쪽 Ø</label>
+        <div class="input-wrap">
+          <input type="number" id="smallD" placeholder="5" min="0" step="0.1">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>길이 L</label>
+        <div class="input-wrap">
+          <input type="number" id="length" placeholder="100" min="0.1" step="0.1">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+    </div>
+    <div class="error-msg" id="errorMsg">입력값을 확인해주세요</div>
+
+    <div class="viz-wrap">
+      <svg class="taper-svg" viewBox="0 0 380 110" xmlns="http://www.w3.org/2000/svg" id="taperSvg">
+        <text x="190" y="58" text-anchor="middle" fill="#333" font-family="JetBrains Mono" font-size="11" letter-spacing="2">값을 입력하세요</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-row">
+      <span class="result-label">복식대 각도</span>
+      <span class="result-value" id="resDeg">— °</span>
+    </div>
+    <div class="sep"></div>
+    <div class="result-row">
+      <span class="result-label">도분 표기</span>
+      <span class="result-value secondary" id="resDegMin">— ° —′</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">테이퍼비 (tan θ)</span>
+      <span class="result-value tertiary" id="resTan">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">전체 테이퍼각</span>
+      <span class="result-value tertiary" id="resTotal">—</span>
+    </div>
+  </div>
+
+  <div class="hint">↑ 값 바꾸면 실시간 계산</div>
+
+  <div style="height:14px"></div>
+  <div class="history-card">
+    <div class="history-header">
+      <span class="history-title">계산 이력</span>
+      <button class="clear-btn" onclick="clearHistory()">전체삭제</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="empty-history">아직 계산 이력 없음</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const bigDEl = document.getElementById('bigD');
+  const smallDEl = document.getElementById('smallD');
+  const lengthEl = document.getElementById('length');
+  const resDeg = document.getElementById('resDeg');
+  const resDegMin = document.getElementById('resDegMin');
+  const resTan = document.getElementById('resTan');
+  const resTotal = document.getElementById('resTotal');
+  const errorMsg = document.getElementById('errorMsg');
+  const historyList = document.getElementById('historyList');
+  const taperSvg = document.getElementById('taperSvg');
+
+  let history = JSON.parse(localStorage.getItem('taperHistory') || '[]');
+  let calcTimer = null;
+
+  renderHistory();
+
+  function toDegMin(deg) {
+    const d = Math.floor(deg);
+    const m = Math.round((deg - d) * 60);
+    return `${d}° ${m}′`;
+  }
+
+  function drawTaper(bigD, smallD, L, angle) {
+    const W = 380, H = 110;
+    const padL = 30, padR = 30;
+    const cx = H / 2;
+    const drawW = W - padL - padR;
+    const scaleY = Math.min(40, (H * 0.38) / (bigD / 2));
+    const r1 = (bigD / 2) * scaleY;
+    const r2 = (smallD / 2) * scaleY;
+    const x1 = padL, x2 = padL + drawW;
+    const yc = cx;
+    const metal = '#b0b0b0';
+    const accentC = '#e8a020';
+    const dimC = '#444';
+
+    let hatch = '';
+    for (let i = -10; i < 25; i++) {
+      const hx = x1 + i * 18;
+      hatch += `<line x1="${hx}" y1="${yc - r1 - 10}" x2="${hx + 20}" y2="${yc + r1 + 10}" stroke="#2a2a2a" stroke-width="1" clip-path="url(#taperClip)"/>`;
+    }
+
+    const arcR = Math.min(50, drawW * 0.25);
+    const rad = angle * Math.PI / 180;
+    const arcX = x1 + arcR * Math.cos(rad);
+    const arcY = yc - arcR * Math.sin(rad);
+
+    taperSvg.innerHTML = `
+      <defs>
+        <marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#555"/>
+        </marker>
+        <clipPath id="taperClip">
+          <polygon points="${x1},${yc-r1} ${x2},${yc-r2} ${x2},${yc+r2} ${x1},${yc+r1}"/>
+        </clipPath>
+      </defs>
+      <line x1="${x1-10}" y1="${yc}" x2="${x2+10}" y2="${yc}" stroke="${dimC}" stroke-width="0.8" stroke-dasharray="6,4"/>
+      <polygon points="${x1},${yc-r1} ${x2},${yc-r2} ${x2},${yc+r2} ${x1},${yc+r1}" fill="#1e1e1e" stroke="${metal}" stroke-width="1.5"/>
+      ${hatch}
+      <path d="M ${x1 + arcR} ${yc} A ${arcR} ${arcR} 0 0 1 ${arcX} ${arcY}" fill="none" stroke="${accentC}" stroke-width="1.5" opacity="0.8"/>
+      <text x="${x1 + arcR * 0.6}" y="${yc - arcR * 0.35}" fill="${accentC}" font-family="JetBrains Mono" font-size="11" font-weight="700">${angle.toFixed(2)}°</text>
+      <text x="${x1}" y="${yc - r1 - 6}" fill="#888" font-family="JetBrains Mono" font-size="9" text-anchor="middle">Ø${bigD}</text>
+      <text x="${x2}" y="${yc - r2 - 6}" fill="#888" font-family="JetBrains Mono" font-size="9" text-anchor="middle">Ø${smallD}</text>
+      <line x1="${x1}" y1="${yc + r1 + 12}" x2="${x2}" y2="${yc + r1 + 12}" stroke="${dimC}" stroke-width="0.8" marker-end="url(#arr)"/>
+      <text x="${(x1+x2)/2}" y="${yc + r1 + 24}" fill="#666" font-family="JetBrains Mono" font-size="9" text-anchor="middle">L = ${L}mm</text>
+    `;
+  }
+
+  function resetSvg() {
+    taperSvg.innerHTML = `<text x="190" y="58" text-anchor="middle" fill="#333" font-family="JetBrains Mono" font-size="11" letter-spacing="2">값을 입력하세요</text>`;
+  }
+
+  function calculate() {
+    const bigD = parseFloat(bigDEl.value);
+    const smallD = parseFloat(smallDEl.value);
+    const L = parseFloat(lengthEl.value);
+    errorMsg.style.display = 'none';
+
+    if (isNaN(bigD) || isNaN(smallD) || isNaN(L) || L <= 0 || bigD <= 0) {
+      resDeg.textContent = '— °';
+      resDegMin.textContent = '— ° —′';
+      resTan.textContent = '—';
+      resTotal.textContent = '—';
+      resetSvg();
+      return;
+    }
+    if (smallD < 0) {
+      errorMsg.style.display = 'block';
+      errorMsg.textContent = '작은쪽 직경은 0 이상이어야 합니다';
+      resetSvg();
+      return;
+    }
+    if (smallD >= bigD) {
+      errorMsg.style.display = 'block';
+      errorMsg.textContent = '큰쪽 직경이 작은쪽보다 커야 합니다';
+      resetSvg();
+      return;
+    }
+
+    const tanTheta = (bigD / 2 - smallD / 2) / L;
+    const angle = Math.atan(tanTheta) * 180 / Math.PI;
+    const totalAngle = angle * 2;
+
+    resDeg.textContent = angle.toFixed(2) + '°';
+    resDegMin.textContent = toDegMin(angle);
+    resTan.textContent = tanTheta.toFixed(6);
+    resTotal.textContent = totalAngle.toFixed(2) + '° (양쪽 합산)';
+
+    drawTaper(bigD, smallD, L, angle);
+
+    clearTimeout(calcTimer);
+    calcTimer = setTimeout(() => addHistory(bigD, smallD, L, angle), 800);
+  }
+
+  function addHistory(bigD, smallD, L, angle) {
+    if (history.length > 0) {
+      const last = history[0];
+      if (last.bigD === bigD && last.smallD === smallD && last.L === L) return;
+    }
+    history.unshift({ bigD, smallD, L, angle });
+    if (history.length > 20) history.pop();
+    localStorage.setItem('taperHistory', JSON.stringify(history));
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (history.length === 0) {
+      historyList.innerHTML = '<div class="empty-history">아직 계산 이력 없음</div>';
+      return;
+    }
+    historyList.innerHTML = history.map((h, i) => `
+      <div class="history-item" onclick="loadHistory(${i})">
+        <div><span class="h-label">큰쪽Ø</span><span class="h-val">${h.bigD}</span></div>
+        <div><span class="h-label">작은쪽Ø</span><span class="h-val">${h.smallD}</span></div>
+        <div><span class="h-label">길이L</span><span class="h-val">${h.L}</span></div>
+        <div style="text-align:right"><span class="h-label">각도</span><span class="h-result">${h.angle.toFixed(2)}°</span></div>
+      </div>
+    `).join('');
+  }
+
+  function loadHistory(i) {
+    const h = history[i];
+    bigDEl.value = h.bigD;
+    smallDEl.value = h.smallD;
+    lengthEl.value = h.L;
+    calculate();
+  }
+
+  function clearHistory() {
+    history = [];
+    localStorage.removeItem('taperHistory');
+    renderHistory();
+  }
+
+  [bigDEl, smallDEl, lengthEl].forEach(el => {
+    el.addEventListener('input', calculate);
+  });
+
+  // PWA 서비스워커 등록
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
